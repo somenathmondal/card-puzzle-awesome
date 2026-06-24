@@ -6,7 +6,8 @@ export default defineConfig({
   root: ".",
   server: {
     host: true, // expose on LAN so a phone can hit the dev server (mobile-first testing)
-    port: 5173,
+    port: 5188,
+    strictPort: true, // fail loudly instead of silently hopping to another port
   },
   build: {
     target: "es2020",
