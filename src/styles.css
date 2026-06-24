@@ -1,0 +1,142 @@
+/* Mobile-first shell. Scales up to desktop with the same layout. */
+:root {
+  --bg: #0f1226;
+  --panel: #181c34;
+  --ink: #eef1ff;
+  --muted: #9aa3c7;
+  --accent: #5ef0c0;
+  --accent-2: #ffd24a;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  /* Stop the page itself from scroll/zoom while dragging tiles. */
+  overscroll-behavior: none;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 720px; /* keeps it tidy on desktop; full-bleed on phones */
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px;
+  flex-wrap: wrap;
+}
+
+.hud h1 {
+  font-size: clamp(20px, 5vw, 28px);
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+
+.hud-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.grid-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+select,
+button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid #2b3157;
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-height: 44px; /* comfortable touch target */
+  cursor: pointer;
+}
+
+button {
+  background: var(--accent);
+  color: #07251c;
+  font-weight: 700;
+  border: none;
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+#board {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  /* Critical for mobile drag: prevents the browser from panning/zooming. */
+  touch-action: none;
+  border-radius: 14px;
+  background: #0b0e20;
+}
+
+.win-banner {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(28px, 8vw, 56px);
+  font-weight: 800;
+  color: var(--accent-2);
+  background: rgba(8, 10, 24, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: 14px;
+  pointer-events: none;
+  animation: pop 0.4s ease;
+}
+
+.win-banner.hidden {
+  display: none;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
