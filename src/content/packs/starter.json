@@ -1,0 +1,19 @@
+{
+  "id": "starter",
+  "title": "Starter",
+  "version": 1,
+  "theme": { "palette": "gradient" },
+  "license": { "source": "picsum.photos", "attribution": "Lorem Picsum (Unsplash)" },
+  "levels": [
+    { "id": "starter-001", "ordinal": 1, "image": "/packs/starter/photo.jpg", "grid": { "rows": 3, "cols": 3 }, "scramble": { "seed": 1101, "swaps": 4 } },
+    { "id": "starter-002", "ordinal": 2, "image": "/packs/starter/photo.jpg", "grid": { "rows": 3, "cols": 3 }, "scramble": { "seed": 1102, "swaps": 8 } },
+    { "id": "starter-003", "ordinal": 3, "image": "/packs/starter/photo.jpg", "grid": { "rows": 3, "cols": 3 }, "scramble": { "seed": 1103 } },
+    { "id": "starter-004", "ordinal": 4, "image": "/packs/starter/photo.jpg", "grid": { "rows": 4, "cols": 4 }, "scramble": { "seed": 1104, "swaps": 8 } },
+    { "id": "starter-005", "ordinal": 5, "image": "/packs/starter/photo.jpg", "grid": { "rows": 4, "cols": 4 }, "scramble": { "seed": 1105, "swaps": 16 } },
+    { "id": "starter-006", "ordinal": 6, "image": "/packs/starter/photo.jpg", "grid": { "rows": 4, "cols": 4 }, "scramble": { "seed": 1106 } },
+    { "id": "starter-007", "ordinal": 7, "image": "/packs/starter/photo.jpg", "grid": { "rows": 5, "cols": 5 }, "scramble": { "seed": 1107, "swaps": 20 } },
+    { "id": "starter-008", "ordinal": 8, "image": "/packs/starter/photo.jpg", "grid": { "rows": 5, "cols": 5 }, "scramble": { "seed": 1108 } },
+    { "id": "starter-009", "ordinal": 9, "image": "/packs/starter/photo.jpg", "grid": { "rows": 6, "cols": 4 }, "scramble": { "seed": 1109, "swaps": 24 } },
+    { "id": "starter-010", "ordinal": 10, "image": "/packs/starter/photo.jpg", "grid": { "rows": 6, "cols": 4 }, "scramble": { "seed": 1110 } }
+  ]
+}

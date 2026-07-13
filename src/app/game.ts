@@ -10,13 +10,14 @@
  */
 
 import {
+  createSolved,
   createShuffled,
-  applySwap,
+  applyClusterMove,
   analyze,
   solved,
   type PuzzleState,
 } from "../core/puzzle";
-import type { GridSpec } from "../core/types";
+import { PROCEDURAL_PREFIX, type LevelSpec } from "../content/schema";
 import { CanvasRenderer, type RenderView } from "../render/canvasRenderer";
 import { computeLayout, type BoardLayout } from "../render/layout";
 import { createSampleImage } from "../render/sampleImage";
@@ -29,6 +30,40 @@ export interface HudCallbacks {
 
 const SOURCE_IMAGE_SIZE = 1024;
 
+type LevelImage = HTMLImageElement | HTMLCanvasElement;
+
+/** Decoded-image cache so replaying a level never refetches its photo. */
+const imageCache = new Map<string, Promise<HTMLImageElement>>();
+
+const loadImage = (url: string): Promise<HTMLImageElement> => {
+  const cached = imageCache.get(url);
+  if (cached) return cached;
+  const pending = new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      imageCache.delete(url); // don't cache failures
+      reject(new Error(`failed to load image "${url}"`));
+    };
+    img.src = url;
+  });
+  imageCache.set(url, pending);
+  return pending;
+};
+
+/** Resolve a LevelSpec's image reference to a drawable source. */
+const imageForLevel = (level: LevelSpec): Promise<LevelImage> => {
+  if (level.image.startsWith(PROCEDURAL_PREFIX)) {
+    return Promise.resolve(createSampleImage(SOURCE_IMAGE_SIZE, level.grid));
+  }
+  return loadImage(level.image);
+};
+
+const imageSize = (image: LevelImage): { w: number; h: number } =>
+  image instanceof HTMLImageElement
+    ? { w: image.naturalWidth, h: image.naturalHeight }
+    : { w: image.width, h: image.height };
+
 export class Game {
   private state: PuzzleState;
   private renderer: CanvasRenderer;
@@ -37,40 +72,53 @@ export class Game {
   private clusterId: number[] = [];
   private selected = -1;
   private drag: { cell: number; dx: number; dy: number } | null = null;
-  private image: HTMLCanvasElement;
+  private loadSeq = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
-    private spec: GridSpec,
-    seed: number,
+    private level: LevelSpec,
     private hud: HudCallbacks
   ) {
-    this.image = createSampleImage(SOURCE_IMAGE_SIZE, spec);
-    this.state = createShuffled(spec, SOURCE_IMAGE_SIZE, SOURCE_IMAGE_SIZE, seed);
-    this.renderer = new CanvasRenderer(canvas, this.image);
-    this.layout = computeLayout(1, 1, spec);
+    // Images decode asynchronously; start on an empty solved board and let
+    // loadLevel swap in the real state once the level's image is ready.
+    this.state = createSolved(level.grid, 1, 1);
+    this.renderer = new CanvasRenderer(canvas, document.createElement("canvas"));
+    this.layout = computeLayout(1, 1, level.grid);
     this.input = new PointerInput(canvas, () => this.layout, {
       onStart: (cell) => this.onStart(cell),
       onMove: (dx, dy) => this.onMove(dx, dy),
       onEnd: (from, to, wasTap) => this.onEnd(from, to, wasTap),
     });
-    this.refreshClusters();
+    void this.loadLevel(level);
   }
 
   /** Re-fit the board to the current canvas CSS box and repaint. */
   resize(cssW: number, cssH: number): void {
     this.renderer.resize(cssW, cssH);
-    this.layout = computeLayout(cssW, cssH, this.spec);
+    this.layout = computeLayout(cssW, cssH, this.level.grid);
     this.render();
   }
 
-  /** Start a fresh shuffle (optionally with a new grid). */
-  newGame(spec: GridSpec, seed: number): void {
-    this.spec = spec;
-    this.image = createSampleImage(SOURCE_IMAGE_SIZE, spec);
-    this.renderer.setImage(this.image);
-    this.state = createShuffled(spec, SOURCE_IMAGE_SIZE, SOURCE_IMAGE_SIZE, seed);
-    this.layout = computeLayout(this.renderer.cssW, this.renderer.cssH, spec);
+  /**
+   * Load a level — everything about a round comes from its LevelSpec.
+   * Async because pack images decode off the network/disk; a sequence token
+   * drops stale loads if the player switches levels mid-flight.
+   */
+  async loadLevel(level: LevelSpec): Promise<void> {
+    const seq = ++this.loadSeq;
+    let image: LevelImage;
+    try {
+      image = await imageForLevel(level);
+    } catch (err) {
+      console.error(err); // no error UI yet; the previous round stays playable
+      return;
+    }
+    if (seq !== this.loadSeq) return; // superseded by a newer loadLevel call
+    this.level = level;
+    this.renderer.setImage(image);
+    const { w, h } = imageSize(image);
+    this.state = createShuffled(level.grid, w, h, level.scramble.seed, level.scramble.swaps);
+    this.layout = computeLayout(this.renderer.cssW, this.renderer.cssH, level.grid);
     this.selected = -1;
     this.drag = null;
     this.refreshClusters();
@@ -103,11 +151,11 @@ export class Game {
       } else if (this.selected === from) {
         this.selected = -1; // tap same tile to deselect
       } else {
-        this.swap(this.selected, from);
+        this.move(this.selected, from);
         this.selected = -1;
       }
     } else if (to >= 0 && to !== from) {
-      this.swap(from, to);
+      this.move(from, to);
       this.selected = -1;
     } else {
       this.selected = -1;
@@ -117,8 +165,11 @@ export class Game {
 
   // --- core transitions -----------------------------------------------------
 
-  private swap(a: number, b: number): void {
-    this.state = applySwap(this.state, a, b);
+  /** Island move: anchor's whole cluster travels; illegal moves snap back. */
+  private move(anchor: number, target: number): void {
+    const next = applyClusterMove(this.state, anchor, target);
+    if (next === this.state) return; // illegal — render() after us snaps back
+    this.state = next;
     this.refreshClusters();
   }
 

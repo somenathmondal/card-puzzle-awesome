@@ -7,6 +7,7 @@ import {
   solved,
   placedCount,
 } from "../../src/core/puzzle";
+import { minSwapsToSolve } from "../../src/core/swap";
 import type { GridSpec } from "../../src/core/types";
 
 const spec: GridSpec = { rows: 3, cols: 3 };
@@ -25,6 +26,21 @@ describe("puzzle aggregate", () => {
     const b = createShuffled(spec, 300, 300, 1234);
     expect(a.board).toEqual(b.board); // deterministic per seed
     expect(solved(a)).toBe(false);
+  });
+
+  it("createShuffled with a swaps bound caps par at that bound", () => {
+    for (let seed = 0; seed < 25; seed++) {
+      const p = createShuffled(spec, 300, 300, seed, 3);
+      expect(minSwapsToSolve(p.board)).toBeLessThanOrEqual(3);
+      expect(solved(p)).toBe(false);
+    }
+  });
+
+  it("bounded and full shuffles differ for the same seed", () => {
+    const bounded = createShuffled({ rows: 5, cols: 5 }, 300, 300, 99, 2);
+    const full = createShuffled({ rows: 5, cols: 5 }, 300, 300, 99);
+    expect(minSwapsToSolve(bounded.board)).toBeLessThanOrEqual(2);
+    expect(minSwapsToSolve(full.board)).toBeGreaterThan(2); // 25 tiles: full shuffle par >> 2
   });
 
   it("applySwap is immutable and increments moves", () => {

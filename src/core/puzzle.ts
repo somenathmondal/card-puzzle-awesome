@@ -7,10 +7,11 @@
  */
 
 import type { Board, ClusterInfo, GridSpec, SliceRect } from "./types";
-import { cellCount } from "./grid";
+import { cellCount, rowOf, colOf } from "./grid";
 import { computeSlices } from "./slicing";
 import { mulberry32, shuffle } from "./rng";
-import { swapCells, correctlyPlaced } from "./swap";
+import { swapCells, correctlyPlaced, scrambleTranspositions } from "./swap";
+import { moveClusterContaining } from "./move";
 import { computeClusters, isSolved } from "./cluster";
 
 export interface PuzzleState {
@@ -44,20 +45,26 @@ export const createSolved = (
 /**
  * A shuffled puzzle. Free-swap puzzles are always solvable (every permutation
  * is reachable), so we only guard against handing back an already-solved board.
+ *
+ * With `swaps` set, the board is scrambled by that many transpositions instead
+ * of a full shuffle, capping difficulty at par ≤ swaps (easy-tier levels).
  */
 export const createShuffled = (
   spec: GridSpec,
   imageW: number,
   imageH: number,
-  seed: number
+  seed: number,
+  swaps?: number
 ): PuzzleState => {
   const rng = mulberry32(seed);
   const identity = identityBoard(spec);
-  let board = shuffle(identity, rng);
+  const scramble = (): Board =>
+    swaps === undefined ? shuffle(identity, rng) : scrambleTranspositions(identity, swaps, rng);
+  let board = scramble();
   // Degenerate guard: a 1-tile grid (or an unlucky shuffle) can land solved.
   let guard = 0;
   while (isSolved(board) && board.length > 1 && guard++ < 16) {
-    board = shuffle(identity, rng);
+    board = scramble();
   }
   return {
     spec,
@@ -78,6 +85,24 @@ export const applySwap = (state: PuzzleState, a: number, b: number): PuzzleState
     board: swapCells(state.board, a, b),
     moves: state.moves + 1,
   };
+};
+
+/**
+ * Move the island containing `anchor` so that anchor lands on `target`
+ * (the "solved island" mechanic — see core/move.ts). Returns the SAME state
+ * when the move is illegal, so callers can snap back by identity check.
+ */
+export const applyClusterMove = (
+  state: PuzzleState,
+  anchor: number,
+  target: number
+): PuzzleState => {
+  if (anchor === target) return state;
+  const dRow = rowOf(target, state.spec) - rowOf(anchor, state.spec);
+  const dCol = colOf(target, state.spec) - colOf(anchor, state.spec);
+  const board = moveClusterContaining(state.board, state.spec, anchor, dRow, dCol);
+  if (board === state.board) return state;
+  return { ...state, board, moves: state.moves + 1 };
 };
 
 /** Cluster analysis of the current board. */

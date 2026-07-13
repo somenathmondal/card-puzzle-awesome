@@ -1,5 +1,11 @@
 # Roadmap
 
+> **Production track:** the store-release plan (content pipeline, progression,
+> Capacitor shell) lives in [PRODUCTION-BRIEF.md](PRODUCTION-BRIEF.md). Its
+> Phase 1 — levels as data — is done: `src/content/` schema + loader, the
+> bundled 10-level starter pack, `minSwapsToSolve` (exact par) and bounded
+> scrambles in core. The game now boots from a `LevelSpec`.
+
 ## Phase 1 — Web prototype (current)
 
 ### Done
@@ -17,8 +23,8 @@
 ### Next (Phase 1 polish)
 - [ ] **Custom images** — let the player pick a photo (`<input type=file>` →
       `createImageBitmap`); slicing/render math already supports any source.
-- [ ] **Draggable cluster blocks** — move a whole locked cluster as one unit
-      (core hook: extend `swap` to a cluster-aware block move).
+- [x] **Draggable cluster blocks** — islands move as one rigid unit and are
+      never torn apart (`core/move.ts`; displaced islands translate intact).
 - [ ] Snap animation + haptics (`navigator.vibrate`) on cluster lock.
 - [ ] Move counter / timer / best-score persisted in `localStorage`.
 - [ ] Solvability-preserving shuffle difficulty tiers.

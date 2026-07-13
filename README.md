@@ -25,7 +25,9 @@ same code works with a mouse on desktop.
 - **Tap** a tile, then **tap** another to swap them.
 - Or **drag** a tile onto another to swap.
 - When adjacent tiles are correctly placed relative to each other they lock into
-  a **cluster** (outlined in green). Solve the whole picture to win.
+  an **island** (outlined in green). Islands move as one piece — drag any tile
+  of an island and the whole block travels; islands are never torn apart, they
+  only grow. Merge everything into one island to win.
 
 ## The three core mechanics (PDF §2)
 
@@ -44,9 +46,11 @@ src/
     grid.ts       index ↔ (row,col), neighbours, adjacency
     slicing.ts    image → source rects
     rng.ts        seeded shuffle (deterministic)
-    swap.ts       permutation swaps
+    swap.ts       permutation swaps + minSwapsToSolve (exact par)
     cluster.ts    union-find cluster-snapping + proximity helper
     puzzle.ts     immutable PuzzleState aggregate (public surface)
+  content/   levels & theme packs as data (schema, manifest validation)
+    packs/        bundled pack manifests (starter.json)
   render/    Canvas layer (the only code that touches a 2D context)
   input/     unified pointer/touch gesture wrapper (mobile-first)
   app/       Game controller (composition root)
@@ -61,5 +65,8 @@ a rewrite.
 
 ## Status
 
-Phase 1 core mechanics + playable web prototype are in place. See
-[`docs/ROADMAP.md`](docs/ROADMAP.md) for what's next.
+Phase 1 core mechanics + playable web prototype are in place, and every round
+now boots from a data-driven `LevelSpec` (see `src/content/`). The path to a
+store release — hundreds of levels, themes, progression, native shell — is
+planned in [`docs/PRODUCTION-BRIEF.md`](docs/PRODUCTION-BRIEF.md); day-to-day
+next steps live in [`docs/ROADMAP.md`](docs/ROADMAP.md).

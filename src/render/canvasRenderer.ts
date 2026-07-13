@@ -57,32 +57,42 @@ export class CanvasRenderer {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.cssW, this.cssH);
 
-    // 1) All tiles except the one being dragged (drawn last, on top).
+    // Tiles move as islands: the dragged cell's whole cluster lifts together.
+    const dragId = view.drag ? view.clusterId[view.drag.cell] : -1;
+
+    // 1) All tiles except the dragged island (drawn last, on top).
     for (let cell = 0; cell < state.board.length; cell++) {
-      if (view.drag && view.drag.cell === cell) continue;
+      if (view.drag && view.clusterId[cell] === dragId) continue;
       this.drawTile(state, view.layout, cell, 0, 0);
     }
 
     // 2) Outline locked clusters (size > 1) so the player sees blocks forming.
-    this.drawClusterOutlines(state, view);
+    this.drawClusterOutlines(state, view, dragId);
 
-    // 3) Selection highlight.
+    // 3) Selection highlight — the whole island that would move.
     if (view.selected >= 0) {
-      const r = cellRect(view.layout, view.selected);
+      const selId = view.clusterId[view.selected];
       ctx.save();
       ctx.strokeStyle = "#ffd24a";
       ctx.lineWidth = 3;
-      ctx.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3);
+      for (let cell = 0; cell < state.board.length; cell++) {
+        if (view.clusterId[cell] !== selId) continue;
+        const r = cellRect(view.layout, cell);
+        ctx.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3);
+      }
       ctx.restore();
     }
 
-    // 4) Dragged tile, lifted with a shadow.
+    // 4) Dragged island, lifted with a shadow.
     if (view.drag) {
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,0.45)";
       ctx.shadowBlur = 16;
       ctx.shadowOffsetY = 6;
-      this.drawTile(state, view.layout, view.drag.cell, view.drag.dx, view.drag.dy);
+      for (let cell = 0; cell < state.board.length; cell++) {
+        if (view.clusterId[cell] !== dragId) continue;
+        this.drawTile(state, view.layout, cell, view.drag.dx, view.drag.dy);
+      }
       ctx.restore();
     }
   }
@@ -116,7 +126,7 @@ export class CanvasRenderer {
     this.ctx.restore();
   }
 
-  private drawClusterOutlines(state: PuzzleState, view: RenderView): void {
+  private drawClusterOutlines(state: PuzzleState, view: RenderView, skipId: number): void {
     const ctx = this.ctx;
     // Tally cluster sizes to skip singletons.
     const sizes = new Map<number, number>();
@@ -127,6 +137,7 @@ export class CanvasRenderer {
     ctx.lineWidth = 3;
     for (let cell = 0; cell < state.board.length; cell++) {
       const id = view.clusterId[cell];
+      if (id === skipId) continue; // dragged island is lifted, not outlined here
       if ((sizes.get(id) ?? 0) < 2) continue;
       const r = cellRect(view.layout, cell);
       const col = cell % view.layout.spec.cols;
